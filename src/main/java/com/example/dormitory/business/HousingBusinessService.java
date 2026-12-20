@@ -51,7 +51,8 @@ public class HousingBusinessService {
             check(input.studentId() != null && input.until() != null, "预留需要指定学生与到期时间");
             ledger.enrolled(input.studentId());
             var until = LocalDateTime.parse(input.until());
-            invalid(until.isAfter(LocalDateTime.now()) && until.isBefore(LocalDateTime.now().plusDays(31)), "预留期限应在未来 30 天内");
+            var current = LocalDateTime.now();
+            invalid(until.isAfter(current) && !until.isAfter(current.plusDays(30)), "预留期限应在未来 30 天内");
             var student = db.one("SELECT * FROM student WHERE id=?", input.studentId());
             var room = db.one("SELECT * FROM dormitory WHERE id=?", bed.get("room_id"));
             check(Objects.equals(student.get("gender"), room.get("gender")), "学生性别不匹配");
@@ -118,20 +119,30 @@ public class HousingBusinessService {
         db.audit(access.actor(), "HOUSING_REVIEW", "housing_application", id, input);
     }
 
-    public void complete(long id) {
+    /** 到期时返回 false，让释放床位和取消申请的事务先提交，再由接口返回冲突。 */
+    public boolean complete(long id) {
         var row = locks.application(id, null);
         access.roles("ADMIN", "MANAGER");
         long student = number(row.get("student_id"));
         access.student(student);
+        check(!"CANCELLED".equals(row.get("state")), "申请已撤销或预留已到期，请重新申请");
         check(text(row.get("state")).equals("APPROVED"), "申请尚未批准或已办理");
         Long target = text(row.get("kind")).equals("CHECKOUT") ? null : number(row.get("target_bed_id"));
-        if (target != null)
-            access.staffRoom(number(db.one("SELECT room_id FROM bed WHERE id=?", target).get("room_id")));
+        if (target != null) {
+            var bed = db.one("SELECT * FROM bed WHERE id=?", target);
+            access.staffRoom(number(bed.get("room_id")));
+            check("RESERVED".equals(bed.get("state")) && number(bed.get("reserved_for")) == student
+                    && bed.get("reservation_until") != null, "目标床位预留已变更，请撤销后重新申请");
+            if (ledger.expireReservation(bed)) return false;
+        }
         var actual = db.jdbc.queryForList("SELECT id FROM bed WHERE student_id=?", student);
         Object old = row.get("old_bed_id");
         check(old == null ? actual.isEmpty() : !actual.isEmpty() && number(actual.get(0).get("id")) == number(old), "申请后住宿状态已变化，请重新申请");
+        // 持锁确认申请仍有效。后续入住、换床或退宿失败时，申请状态随事务一起回滚。
+        check(db.jdbc.update("UPDATE housing_application SET state='COMPLETED',completed_at=? WHERE id=? AND state='APPROVED'", now(), id) == 1,
+                "申请状态已变化，请刷新后重试");
         ledger.move(student, target, "申请 #" + id + "：" + row.get("reason"));
-        db.jdbc.update("UPDATE housing_application SET state='COMPLETED',completed_at=? WHERE id=?", now(), id);
+        return true;
     }
 
     public void cancel(long id) {

@@ -2,6 +2,8 @@ package com.example.dormitory;
 
 import com.example.dormitory.business.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.*;
@@ -68,6 +70,13 @@ class BusinessIntegrationTest extends IntegrationSupport {
         return id(call(student, post("/api/business/housing/applications"), input).andExpect(status().isOk()));
     }
 
+    private long approve(String student, String kind, long bed) throws Exception {
+        long id = apply(student, kind, bed);
+        call("ADMIN", post("/api/business/housing/applications/" + id + "/review"),
+                Map.of("approve", true, "note", "同意申请")).andExpect(status().isOk());
+        return id;
+    }
+
     private long charge(int student, String amount) throws Exception {
         var result = call("ADMIN", post("/api/business/bills"), Map.of("studentId", student, "kind", "ACCOMMODATION", "period", "2026秋季", "amount", amount, "dueAt", LocalDate.now().plusDays(10).toString(), "description", "住宿费用")).andExpect(status().isOk());
         return mapper.readTree(result.andReturn().getResponse().getContentAsString()).get("ids").get(0).asLong();
@@ -105,6 +114,75 @@ class BusinessIntegrationTest extends IntegrationSupport {
         call("ADMIN", post("/api/business/housing/move"), Map.of("studentId", 1, "bedId", bed, "reason", "不能占用他人预留")).andExpect(status().isConflict());
         call("ADMIN", patch("/api/business/beds/" + bed + "/state"), Map.of("state", "DISABLED", "reason", "床架维修")).andExpect(status().isOk());
         call("ADMIN", post("/api/business/housing/move"), Map.of("studentId", 2, "bedId", bed, "reason", "不可入住")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void manualReservationCannotExtendPastThirtyDays() throws Exception {
+        String path = "/api/business/beds/" + seat(1, 2) + "/state";
+        var until = LocalDateTime.now().plusDays(30);
+        call("ADMIN", patch(path), Map.of("state", "RESERVED", "studentId", 2,
+                "until", until.plusHours(1).toString(), "reason", "超出期限")).andExpect(status().isBadRequest());
+        call("ADMIN", patch(path), Map.of("state", "RESERVED", "studentId", 2,
+                "until", until.toString(), "reason", "预留三十天")).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CHECKIN,2,false", "CHECKIN,2,true", "TRANSFER,1,false", "TRANSFER,1,true"})
+    void expiredApprovalCannotBeCompleted(String kind, int student, boolean listBedsFirst) throws Exception {
+        long bed = seat(3, 1);
+        var before = LocalDateTime.now();
+        long request = approve("2026000" + student, kind, bed);
+        var until = jdbc.queryForObject("SELECT reservation_until FROM bed WHERE id=?", String.class, bed);
+        assertThat(LocalDateTime.parse(until)).isBetween(before.plusDays(3), LocalDateTime.now().plusDays(3));
+        jdbc.update("UPDATE bed SET reservation_until=? WHERE id=?", LocalDateTime.now().minusMinutes(10).toString(), bed);
+        if (listBedsFirst) call("ADMIN", get("/api/business/lists/beds"), null).andExpect(status().isOk());
+
+        call("ADMIN", post("/api/business/housing/applications/" + request + "/complete"), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("预留已到期")));
+        assertThat(store.count("SELECT COUNT(*) FROM housing_application WHERE id=? AND state='CANCELLED' AND completed_at IS NULL", request)).isOne();
+        assertThat(store.count("SELECT COUNT(*) FROM bed WHERE id=? AND state='AVAILABLE' AND student_id IS NULL AND reserved_for IS NULL AND reservation_until IS NULL", bed)).isOne();
+        assertThat(store.count("SELECT COUNT(*) FROM housing_history WHERE bed_id=?", bed)).isZero();
+        assertThat(store.count("SELECT COUNT(*) FROM housing_history WHERE student_id=1 AND bed_id=? AND checkout_at IS NULL", seat(1, 1))).isOne();
+        assertThat(store.count("SELECT current_count FROM dormitory WHERE id=3")).isZero();
+    }
+
+    @Test
+    void blockedTransferKeepsApprovalAndReservationForRetry() throws Exception {
+        long bed = seat(3, 1);
+        long request = approve("20260001", "TRANSFER", bed);
+        charge(1, "10.00");
+        call("ADMIN", post("/api/business/housing/applications/" + request + "/complete"), null)
+                .andExpect(status().isConflict());
+        assertThat(store.count("SELECT COUNT(*) FROM housing_application WHERE id=? AND state='APPROVED' AND completed_at IS NULL", request)).isOne();
+        assertThat(store.count("SELECT COUNT(*) FROM bed WHERE id=? AND state='RESERVED' AND reserved_for=1", bed)).isOne();
+        assertThat(store.count("SELECT COUNT(*) FROM bed WHERE id=? AND student_id=1", seat(1, 1))).isOne();
+    }
+
+    @Test
+    void releasedReservationDoesNotAuthorizeCheckinToAnEmptyBed() throws Exception {
+        long bed = seat(1, 2);
+        long request = approve("20260002", "CHECKIN", bed);
+        call("ADMIN", patch("/api/business/beds/" + bed + "/state"),
+                Map.of("state", "AVAILABLE", "reason", "取消预留")).andExpect(status().isOk());
+        call("ADMIN", post("/api/business/housing/applications/" + request + "/complete"), null)
+                .andExpect(status().isConflict());
+        assertThat(store.count("SELECT COUNT(*) FROM housing_history WHERE student_id=2")).isZero();
+    }
+
+    @Test
+    void concurrentCompletionsOnlyCreateOneStay() throws Exception {
+        long id = approve("20260002", "CHECKIN", seat(1, 2));
+        String path = "/api/business/housing/applications/" + id + "/complete";
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Callable<Integer> complete = () -> call("ADMIN", post(path), null).andReturn().getResponse().getStatus();
+            var results = executor.invokeAll(List.of(complete, complete));
+            assertThat(List.of(results.get(0).get(), results.get(1).get())).containsExactlyInAnyOrder(200, 409);
+            assertThat(store.count("SELECT COUNT(*) FROM housing_history WHERE student_id=2")).isOne();
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test

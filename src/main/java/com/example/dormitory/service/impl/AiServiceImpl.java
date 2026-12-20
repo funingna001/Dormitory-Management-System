@@ -106,10 +106,6 @@ public class AiServiceImpl implements AiService {
             return "房间总容量：" + statistics.get("totalCapacity") + "；当前入住：" + statistics.get("residentCount")
                     + "；剩余房间容量：" + statistics.get("remainingCapacity") + "（未扣除维修、停用和预留限制）。";
         
-        if (lowerMessage.contains("统计") || lowerMessage.contains("概况") || lowerMessage.contains("摘要")) {
-            return summary(statistics);
-        }
-        
         if (lowerMessage.contains("学生") && lowerMessage.contains("总数")) {
             return "总学生数：" + statistics.get("totalStudents") + "人";
         }
@@ -126,10 +122,18 @@ public class AiServiceImpl implements AiService {
             return "女生人数：" + statistics.get("femaleCount") + "人";
         }
         
-        if (lowerMessage.contains("年级") || lowerMessage.contains("分布")) {
+        if (lowerMessage.contains("年级")) {
             return "年级分布：" + statistics.get("gradeDistribution");
         }
-        
+
+        if (lowerMessage.contains("楼") || lowerMessage.contains("各栋")) {
+            String buildingDetails = (String) statistics.get("buildingDetails");
+            if (buildingDetails != null && !buildingDetails.isEmpty()) {
+                return buildingDetails;
+            }
+            return "楼栋分布：" + statistics.get("buildingDistribution");
+        }
+
         if (lowerMessage.contains("入住率")) {
             return "入住率：" + statistics.get("occupancyRate") + "%";
         }
@@ -138,18 +142,15 @@ public class AiServiceImpl implements AiService {
             return "空闲宿舍：" + statistics.get("emptyDormitories") + "间";
         }
         
-        if (lowerMessage.contains("楼栋") || lowerMessage.contains("楼")) {
-            String buildingDetails = (String) statistics.get("buildingDetails");
-            if (buildingDetails != null && !buildingDetails.isEmpty()) {
-                return buildingDetails;
-            }
-            return "楼栋分布：" + statistics.get("buildingDistribution");
-        }
-        
         if (lowerMessage.contains("房间类型") || lowerMessage.contains("类型")) {
             return "房间类型分布：" + statistics.get("roomTypeDistribution");
         }
-        
+
+        // “统计楼栋分布”等问题先匹配具体指标，再处理泛化的概况查询。
+        if (lowerMessage.contains("统计") || lowerMessage.contains("概况") || lowerMessage.contains("摘要")) {
+            return summary(statistics);
+        }
+
         StringBuilder response = new StringBuilder();
         response.append("根据系统数据，以下是宿舍管理系统的统计信息：\n\n");
         response.append("【关键概念定义】\n");

@@ -34,16 +34,17 @@ public class HousingLedger {
                 db.jdbc.update("INSERT INTO bed(room_id,bed_number,state) VALUES(?,?,'AVAILABLE')", id, slot);
         check(db.count("SELECT COUNT(*) FROM bed WHERE room_id=? AND bed_number>? AND (student_id IS NOT NULL OR state='RESERVED')", id, capacity) == 0, "缩容涉及已占用或预留床位，请先处理");
         db.jdbc.update("DELETE FROM bed WHERE room_id=? AND bed_number>? AND student_id IS NULL AND state<>'RESERVED'", id, capacity);
-        expireReservations(id);
+        for (var bed : db.jdbc.queryForList("SELECT * FROM bed WHERE room_id=? AND state='RESERVED' AND reservation_until IS NOT NULL", id))
+            expireReservation(bed);
     }
 
-    private void expireReservations(long roomId) {
-        for (var row : db.jdbc.queryForList("SELECT * FROM bed WHERE room_id=? AND state='RESERVED' AND reservation_until IS NOT NULL", roomId))
-            if (LocalDateTime.parse(text(row.get("reservation_until"))).isBefore(LocalDateTime.now())) {
-                long id = number(row.get("id"));
-                db.jdbc.update("UPDATE bed SET state='AVAILABLE',reserved_for=NULL,reservation_until=NULL,version=version+1 WHERE id=?", id);
-                db.jdbc.update("UPDATE housing_application SET state='CANCELLED',review_note='预留已到期' WHERE target_bed_id=? AND state='APPROVED'", id);
-            }
+    // 查询床位和办理申请共用同一条到期规则。调用方已锁定房间。
+    boolean expireReservation(Map<String, Object> bed) {
+        if (LocalDateTime.parse(text(bed.get("reservation_until"))).isAfter(LocalDateTime.now())) return false;
+        db.jdbc.update("UPDATE bed SET state='AVAILABLE',reserved_for=NULL,reservation_until=NULL,version=version+1 WHERE id=?", bed.get("id"));
+        db.jdbc.update("UPDATE housing_application SET state='CANCELLED',review_note='预留已到期' WHERE target_bed_id=? AND student_id=? AND state='APPROVED'",
+                bed.get("id"), bed.get("reserved_for"));
+        return true;
     }
 
     public void roomUsable(String number) {

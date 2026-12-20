@@ -124,7 +124,7 @@ public class BusinessController {
 
     @PostMapping("/housing/applications/{id}/complete")
     public Object complete(@PathVariable long id) {
-        housing.complete(id);
+        check(housing.complete(id), "目标床位预留已到期，申请已取消，请重新申请");
         return ok();
     }
 

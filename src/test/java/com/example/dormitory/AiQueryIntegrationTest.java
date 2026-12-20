@@ -43,6 +43,16 @@ class AiQueryIntegrationTest extends IntegrationSupport {
         assertThat(answer.statistics()).containsKeys("totalCapacity","residentCount","repairStatus");
         assertThat(mapper.writeValueAsString(answer)).doesNotContain("password","TestAdminPassword123!","13800000001");
     }
+    @Test void localDistributionQuestionsUseTheRequestedMetric() {
+        var buildings = ai.query("各楼栋入住情况对比").reply();
+        assertThat(buildings).contains("1号楼：房间 1，容量 2，入住 1", "2号楼：房间 1，容量 2，入住 0");
+        for (var question : java.util.List.of("楼栋分布", "统计楼栋分布", "各栋宿舍分别住了多少人？"))
+            assertThat(ai.query(question).reply()).as(question).isEqualTo(buildings);
+        assertThat(ai.query("统计学生年级分布").reply()).startsWith("年级分布").contains("大一=1");
+        assertThat(ai.query("房间类型分布").reply()).startsWith("房间类型分布").contains("二人间=2");
+        assertThat(ai.query("报修工单状态分布").reply()).startsWith("报修总数：2").contains("待处理");
+        assertThat(ai.query("当前住宿统计概况").reply()).startsWith("宿舍管理系统统计摘要");
+    }
     @Test void providerClassifiesIntentWithoutReceivingDatabaseContents() throws Exception {
         provider(200,"{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"metric\\\":\\\"occupancy\\\"}\"}}]}");
         var answer=ai.query("住了几成？");
@@ -53,6 +63,7 @@ class AiQueryIntegrationTest extends IntegrationSupport {
     @Test void providerErrorAndInvalidIntentFallBack() throws Exception {
         provider(503,"{\"error\":\"unavailable\"}");
         assertThat(ai.query("入住率").source()).isEqualTo("local");
+        assertThat(ai.query("楼栋分布").reply()).contains("1号楼：房间", "2号楼：房间");
         server.stop(0); server=null;
         provider(200,"{\"choices\":[{\"message\":{\"content\":\"{\\\"metric\\\":\\\"DROP TABLE student\\\"}\"}}]}");
         assertThat(ai.query("入住率").source()).isEqualTo("local");
