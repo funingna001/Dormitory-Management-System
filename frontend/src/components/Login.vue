@@ -8,7 +8,7 @@ const form=reactive({username:'',password:'',captcha:''})
 function refresh(){stamp.value=Date.now();form.captcha=''}
 async function complete(){await synchronizeSession();pending.value=false;emit('logged-in')}
 // 网络恢复后只同步状态，避免重复登录；密码在首次登录成功后就会清空。
-async function recover(){if(busy.value)return;busy.value=true;error.value='';try{await complete()}catch(e){error.value=e.message;if(e.status===401){pending.value=false;refresh()}}finally{busy.value=false}}
+async function recover(){if(busy.value||!pending.value)return;busy.value=true;error.value='';try{await complete()}catch(e){error.value=e.message;if(e.status===401){pending.value=false;refresh()}}finally{busy.value=false}}
 async function submit(){if(busy.value||pending.value)return;busy.value=true;error.value='';try{await refreshCsrf();await api('/auth/login',{method:'POST',body:{...form}});pending.value=true;form.password='';form.captcha='';await complete()}catch(e){error.value=e.message;if(e.status===401)pending.value=false}finally{busy.value=false;if(!pending.value)refresh()}}
 </script>
 <template>
@@ -20,7 +20,10 @@ async function submit(){if(busy.value||pending.value)return;busy.value=true;erro
 
       <label>验证码<div class="captcha-row"><input v-model="form.captcha" required maxlength="4" inputmode="numeric" autocomplete="off" placeholder="四位验证码"><button type="button" class="captcha-button" title="刷新验证码" @click="refresh"><img :src="'/api/auth/captcha?t='+stamp" alt="验证码，点击刷新"></button></div></label>
       <button class="primary full" :disabled="busy||pending">{{busy?'正在处理…':'登录系统'}}</button>
-      <p v-if="pending" class="notice">登录已完成，状态同步暂时失败，请重新同步。</p><button type="button" :disabled="busy" @click="recover">重新同步登录状态</button>
+      <template v-if="pending && !busy">
+        <p class="notice">登录已完成，状态同步暂时失败，请重新同步。</p>
+        <button type="button" @click="recover">重新同步登录状态</button>
+      </template>
       <p class="center muted">请联系管理员核验学籍并开通账号。</p>
     </form></div>
   </div>

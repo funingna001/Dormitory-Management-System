@@ -30,7 +30,19 @@ async function session(browser,role){
   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(json)})
  })
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));await page.goto(process.env.UI_TEST_URL||'http://127.0.0.1:5176')
- async function nav(label){await page.locator('nav button').filter({hasText:label}).click();await page.getByRole('heading',{name:label,exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('.page-heading button')?.disabled)}
+ async function nav(label){
+  const sidebar=page.getByRole('navigation',{name:'工作空间导航'})
+  if(role==='admin'){
+   await sidebar.getByRole('button',{name:'功能首页'}).click()
+   const portal=page.getByRole('region',{name:'管理员功能入口'})
+   await portal.getByRole('searchbox',{name:'查找功能模块'}).fill(label)
+   await portal.getByRole('button',{name:label}).click()
+  }else{
+   await sidebar.getByRole('button',{name:label}).click()
+  }
+  await page.getByRole('heading',{name:label,exact:true}).waitFor()
+  await page.waitForFunction(()=>!document.querySelector('.page-heading button')?.disabled)
+ }
  return{context,page,calls,errors,nav}
 }
 ;(async()=>{
@@ -70,10 +82,19 @@ async function session(browser,role){
   completed.push('Batch multi-select keeps selections across pages and requests only unhoused students')
   await nav('消息与待办');await page.getByRole('button',{name:'下一页',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.page-heading button')?.disabled);await page.getByText('2 / 3',{exact:true}).waitFor();await page.getByRole('button',{name:'下一页',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.page-heading button')?.disabled);assert.equal(await page.locator('tbody tr').count(),5)
   completed.push('Business list pagination still respects the server total')
-  const student=await session(browser,'student');await student.nav('入住 / 调宿 / 退宿');await student.page.locator('.page-heading button.primary').click();await student.page.getByLabel('目标床位',{exact:true}).locator('option[value="1"]').waitFor({state:'attached'});assert.deepEqual([...new Set(student.calls.filter(c=>c.path.startsWith('/api/business/options/')).map(c=>c.path.split('/').pop()))],['beds'])
-  const manager=await session(browser,'manager');await manager.nav('报修工单');await manager.page.getByRole('button',{name:'派单 / 改派',exact:true}).click();await manager.page.getByLabel('维修人员',{exact:true}).locator('option[value="worker"]').waitFor({state:'attached'});assert.deepEqual([...new Set(manager.calls.filter(c=>c.path.startsWith('/api/business/options/')).map(c=>c.path.split('/').pop()))],['workers'])
+  const student=await session(browser,'student')
+  await student.nav('我的住宿申请')
+  await student.page.locator('.page-heading button.primary').click()
+  await student.page.getByLabel('目标床位',{exact:true}).locator('option[value="1"]').waitFor({state:'attached'})
+  assert.deepEqual([...new Set(student.calls.filter(c=>c.path.startsWith('/api/business/options/')).map(c=>c.path.split('/').pop()))],['beds'])
+  const manager=await session(browser,'manager')
+  await manager.nav('报修工单')
+  await manager.page.getByRole('button',{name:'派单给维修人员',exact:true}).click()
+  await manager.page.getByLabel('维修人员',{exact:true}).locator('option[value="worker"]').waitFor({state:'attached'})
+  assert.deepEqual([...new Set(manager.calls.filter(c=>c.path.startsWith('/api/business/options/')).map(c=>c.path.split('/').pop()))],['workers'])
   completed.push('Student applications and manager dispatch load only their required option source')
   assert.deepEqual([...admin.errors,...student.errors,...manager.errors],[])
+  fs.mkdirSync('artifacts',{recursive:true})
   const result={success:true,completed};fs.writeFileSync('artifacts/all-optimizations-browser-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2))
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

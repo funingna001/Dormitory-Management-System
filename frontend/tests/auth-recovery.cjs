@@ -18,17 +18,33 @@ const assert=require('node:assert/strict')
    }
    await route.fulfill({status,contentType:'application/json',body:JSON.stringify(json)})
   })
-  await page.goto('http://127.0.0.1:5176');await page.getByRole('heading',{name:'住宿数据概览'}).waitFor()
+  const recover=page.getByRole('button',{name:'重新同步登录状态',exact:true})
+  async function openOverview(){
+   await page.getByRole('region',{name:'管理员功能入口'}).getByRole('button',{name:'数据概览'}).click()
+   await page.getByRole('heading',{name:'住宿数据概览'}).waitFor()
+  }
+  async function login(){
+   assert.equal(await recover.count(),0)
+   await page.getByPlaceholder('请输入账号').fill('admin')
+   await page.getByPlaceholder('请输入密码').fill('Password123!')
+   await page.getByPlaceholder('四位验证码').fill('1234')
+   await page.getByRole('button',{name:'登录系统',exact:true}).click()
+  }
+  await page.goto(process.env.UI_TEST_URL||'http://127.0.0.1:5176')
+  await openOverview()
   expired=true;token='new-session';await page.getByRole('button',{name:'刷新数据',exact:true}).click();await page.getByRole('heading',{name:'欢迎登录'}).waitFor()
   assert.equal(await page.getByRole('button',{name:'学生自助注册',exact:true}).count(),0)
-  await page.getByPlaceholder('请输入账号').fill('admin');await page.getByPlaceholder('请输入密码').fill('Password123!');await page.getByPlaceholder('四位验证码').fill('1234');await page.getByRole('button',{name:'登录系统',exact:true}).click();await page.getByRole('heading',{name:'住宿数据概览'}).waitFor()
+  await login()
+  await openOverview()
   assert.equal(logins,1);assert(csrfRequests>=3)
   expired=true;token='third-session';await page.getByRole('button',{name:'退出登录',exact:true}).click();await page.getByRole('heading',{name:'欢迎登录'}).waitFor()
   breakAfterLogin=true
-  await page.getByPlaceholder('请输入账号').fill('admin');await page.getByPlaceholder('请输入密码').fill('Password123!');await page.getByPlaceholder('四位验证码').fill('1234');await page.getByRole('button',{name:'登录系统',exact:true}).click()
+  await login()
   await page.getByText('登录已完成，状态同步暂时失败，请重新同步。',{exact:true}).waitFor()
   assert(await page.getByRole('button',{name:'登录系统',exact:true}).isDisabled());assert.equal(logins,2)
-  await page.getByRole('button',{name:'重新同步登录状态',exact:true}).click();await page.getByRole('heading',{name:'住宿数据概览'}).waitFor()
+  assert.equal(await page.getByPlaceholder('请输入密码').inputValue(),'')
+  await recover.click()
+  await openOverview()
   assert.equal(logins,2)
   console.log('PASS: session expiry recovery and post-login CSRF outage resynchronization; login POST is not replayed')
  }finally{await browser.close()}
