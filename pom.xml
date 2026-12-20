@@ -14,8 +14,8 @@
     <groupId>com.example</groupId>
     <artifactId>dormitory</artifactId>
     <version>1.0.0</version>
-    <name>Dormitory Management System</name>
-    <description>宿舍管理系统</description>
+    <name>University Dormitory Resource and Accommodation Service Management System</name>
+    <description>高校宿舍资源与住宿服务管理系统</description>
 
     <properties>
         <java.version>17</java.version>

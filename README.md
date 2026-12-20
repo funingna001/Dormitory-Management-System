@@ -1,5 +1,5 @@
-<h1 align="center">🏫 高校宿舍管理系统</h1>
-<p align="center"><strong>Dormitory Management System</strong></p>
+<h1 align="center">🏫 高校宿舍资源与住宿服务管理系统</h1>
+<p align="center"><strong>University Dormitory Resource and Accommodation Service Management System</strong></p>
 
 <p align="center">
   <img alt="Java 17" src="https://img.shields.io/badge/Java-17-E76F00?logo=openjdk&amp;logoColor=white">
@@ -15,6 +15,7 @@
 <p align="center">从分配床位到退宿交接，管理员、楼栋宿管、辅导员、学生和维修人员在同一系统中协作。</p>
 
 <p align="center">
+  <a href="https://github.com/funingna001/Dormitory-Management-System/releases">📦 下载 Windows 体验版</a> ·
   <a href="docs/SHOWCASE.md">页面截图</a> ·
   <a href="#design">设计图</a> ·
   <a href="#code">核心代码</a> ·
@@ -99,9 +100,17 @@
 
 ## 🚀 快速启动
 
-需要 JDK 17、Node.js 22.12+ 和 Maven 3.9+。未安装 Maven 时可用 `bash ./mvnw`（Windows 用 `.\mvnw.cmd`），首次运行会下载 Maven。
+### Windows x64 体验版
 
-### 快速体验（独立 SQLite 演示库）
+从 [GitHub Releases](https://github.com/funingna001/Dormitory-Management-System/releases) 下载以 `-Windows.zip` 结尾的附件，完整解压后双击 **启动系统.bat**。包内自带 Java 和 SQLite。
+
+用 `admin` 和启动窗口显示的密码登录。按包内 `使用说明.html` 切换角色，体验派单、维修和验收。结束时回到启动窗口按回车。
+
+<a name="快速体验独立-sqlite-演示库"></a>
+
+### 从源码运行（SQLite 演示库）
+
+需要 JDK 17、Node.js 22.12+ 和 Maven 3.9+。未安装 Maven 时可用 `bash ./mvnw`（Windows 用 `.\mvnw.cmd`），首次运行会下载 Maven。
 
 无需安装 MySQL。在项目根目录打开 PowerShell。首次启动前可用 Python 3 执行 `python scripts/create-demo.py` 生成[演示数据](docs/DEMO.md)，也可直接启动空库。
 

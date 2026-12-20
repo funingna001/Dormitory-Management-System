@@ -1,0 +1,32 @@
+@echo off
+setlocal DisableDelayedExpansion
+chcp 65001 >nul
+title 高校宿舍资源与住宿服务管理系统 v@VERSION@
+pushd "%~dp0" || exit /b 1
+if not exist "runtime\bin\java.exe" goto missing
+if not exist "app\dormitory-@VERSION@.jar" goto missing
+set "JAVA_TOOL_OPTIONS="
+set "JDK_JAVA_OPTIONS="
+set "_JAVA_OPTIONS="
+set "CLASSPATH="
+set "SPRING_APPLICATION_JSON="
+set "SPRING_CONFIG_IMPORT="
+set "SPRING_CONFIG_ADDITIONAL_LOCATION="
+set "DEEPSEEK_API_KEY="
+set "DB_PASSWORD="
+set "ADMIN_INITIAL_PASSWORD="
+"runtime\bin\java.exe" -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms64m -Xmx512m -jar "app\dormitory-@VERSION@.jar"
+if errorlevel 1 goto failure
+popd
+exit /b 0
+
+:missing
+echo 未找到运行文件。请先完整解压 ZIP，再双击启动系统。
+goto wait
+
+:failure
+echo 启动或运行失败。请检查文件是否完整、当前文件夹是否可写，或将原压缩包解压到新目录后重试。
+:wait
+pause
+popd
+exit /b 1

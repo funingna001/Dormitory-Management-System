@@ -36,7 +36,7 @@ async function logout() {
 onMounted(load)
 </script>
 <template>
-  <main v-if="!ready" class="loading">正在连接宿舍管理系统…</main>
+  <main v-if="!ready" class="loading">正在连接高校宿舍资源与住宿服务管理系统…</main>
   <Login v-else-if="!currentUser" @logged-in="selectDefault" />
   <div v-else class="shell">
     <aside class="sidebar"><a class="brand" href="#" @click.prevent="selectDefault"><span class="brand-mark">D</span><span>宿舍管理<small>DORMITORY SYSTEM</small></span></a>

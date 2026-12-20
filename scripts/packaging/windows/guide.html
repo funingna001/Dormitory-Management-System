@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高校宿舍资源与住宿服务管理系统 · 体验指南</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.75 "Microsoft YaHei",sans-serif;color:#213654;background:#f2f5fb;margin:0}
+main{width:min(920px,95%);margin:28px auto 50px}header,section{padding:22px 32px;border-radius:16px;margin:14px 0;background:white;border:1px solid #dfe6f2}
+header{background:#173166;color:#fff}h1{font-size:29px;line-height:1.4;margin:8px 0}h2{font-size:20px;margin:0 0 11px;color:#193976}
+p,ol{margin:5px 0}ol{padding-left:22px}li+li{margin-top:6px}small{letter-spacing:1px;font-weight:600;color:#b7d9ff}
+code{font:600 15px Consolas,"Microsoft YaHei",sans-serif;color:#244cad;background:#eaf0ff;border-radius:5px;padding:2px 6px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e6ebf4;text-align:left;padding:6px 8px}th{color:#5d708e;font-size:14px}
+footer{font-size:14px;text-align:center;color:#55667b}aside{padding:10px 15px;border-left:3px solid #4064c8;background:#f2f6ff;margin-top:14px}b{color:#1642a0}
+@media(max-width:650px){section,header{padding:16px}body{font-size:14px}td{padding:5px}h1{font-size:23px}}
+</style>
+<main><header><small>CAMPUS LIVING　/　WINDOWS x64 本地体验指南　·　v@VERSION@</small><h1>高校宿舍资源与住宿服务管理系统</h1>
+<p>用同一张报修工单，体验宿管、维修人员和学生如何协作。</p></header>
+<section><h2>01　启动与登录</h2><ol>
+<li>先把 ZIP <b>全部解压</b>到可写的本地目录，保持各文件夹的位置不变。</li>
+<li>双击 <code>启动系统.bat</code>，等窗口显示本次体验密码和本机网址。浏览器会自动打开，也可复制窗口中的网址访问。运行期间请保留启动窗口。</li>
+<li>首次建议输入 <code>admin</code>、启动窗口显示的密码（含短横线）和网页上的四位验证码。登录后打开「数据概览」，试着输入「楼栋分布」。</li></ol>
+<aside>五个内置演示账号共用本次随机密码。重启后请看新密码。已自行改密的账号仍用自己的密码，停用的账号不会被自动启用。</aside></section>
+<section><h2>02　切换角色</h2><p>在页面右上角退出后再换账号。初始演示库有 2 栋楼、3 间宿舍、3 名学生和 1 张待派工单。</p>
+<table><thead><tr><th>角色</th><th>账号</th><th>建议体验</th></tr></thead><tbody>
+<tr><td>管理员</td><td><code>admin</code></td><td>查看入住率和床位分配，搜索管理功能</td></tr>
+<tr><td>楼栋宿管</td><td><code>manager</code></td><td>管理示例一号楼，给维修人员派单</td></tr>
+<tr><td>辅导员</td><td><code>counselor</code></td><td>查看所带学生的档案和住宿申请</td></tr>
+<tr><td>学生</td><td><code>DEMO001</code></td><td>查看本人住宿信息，提交报修和验收</td></tr>
+<tr><td>维修人员</td><td><code>worker</code></td><td>接收派给自己的工单，完成后提交验收</td></tr></tbody></table></section>
+<section><h2>03　完成一张报修工单</h2><ol>
+<li><b>宿管</b>进入「报修工单」，找到照明故障，点击「派单给维修人员」，选择 worker 并填写说明。宽表需要横向滚动才能看到操作按钮。</li>
+<li><b>维修人员</b>进入「我的维修工单」，依次点击「开始处理」「提交验收」并填写说明。未派单前列表为空。</li>
+<li><b>学生</b>进入「宿舍报修」，点击「验收 / 退回重修」，勾选验收通过并提交。想再走一次流程，可以新建报修。</li></ol></section>
+<section><h2>04　停止与重新体验</h2>
+<p>回到启动窗口按<b>回车键</b>停止服务。只关闭网页时，后台仍在运行。再次双击启动脚本可继续上次的进度。网址可能改变，请使用本次启动窗口中的地址。</p>
+<p>新建的 <code>data</code> 文件夹保存数据库和上传文件。要从头开始，请将原 ZIP 解压到另一个空目录。分享时请发送原始 ZIP，避免带出使用记录。</p>
+<aside>仅供本机演示，请使用虚构数据，不要填写真实个人信息或常用密码。统计助手使用本地查询，无需配置 API Key。本包仅适用于 Windows x64，需要有可用的桌面浏览器。</aside></section>
+<footer>高校宿舍资源与住宿服务管理系统　·　Windows 本地体验版　·　v@VERSION@</footer></main></html>
