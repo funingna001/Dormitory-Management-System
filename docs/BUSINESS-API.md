@@ -7,11 +7,11 @@
 | `/options` | GET | 当前角色可见的学生、房间、楼栋及维修人员选择项 |
 | `/beds` | GET | 床位库存，学生仅看到本寝室或符合性别的可申请空床，其他学生身份会遮蔽 |
 | `/rooms/{id}/state` | PATCH | 管理员 / 负责宿管，`state,reason` |
-| `/beds/{id}/state` | PATCH | 管理员 / 负责宿管，`state,studentId?,until?,reason` |
+| `/beds/{id}/state` | PATCH | 管理员 / 负责宿管，`state,studentId?,until?,reason`。手动预留须指定学生和未来 30 天内的截止时间 |
 | `/housing/move` | POST | 管理员 / 负责宿管，`studentId,bedId?,reason`；无床位表示办理退宿 |
 | `/housing/applications` | GET / POST | 授权范围列表 / 学生提交 `kind,bedId?,reason` |
 | `/housing/applications/{id}/review` | POST | 管理员 / 负责宿管 / 负责辅导员，`approve,bedId?,note` |
-| `/housing/applications/{id}/complete` | POST | 管理员 / 负责宿管实际办理 |
+| `/housing/applications/{id}/complete` | POST | 管理员 / 负责宿管办理。入住或调宿须有本人的有效预留，办理时发现预留到期会取消申请、释放床位并返回 `409` |
 | `/housing/applications/{id}/cancel` | POST | 本人或授权管理人员撤销待处理申请 |
 | `/housing/history` | GET | 本人或管理范围的住宿历史 |
 | `/students` | GET | 授权范围的完整在校 / 归档资料 |

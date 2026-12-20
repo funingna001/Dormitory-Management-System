@@ -47,10 +47,16 @@ MySQL 普通写入使用 `READ COMMITTED`，等待锁后读取最新已提交数
 
 后端集成测试使用临时 SQLite 文件或单独的 `susheguanli_test_*` MySQL 库，覆盖并发入住、反向调宿、退宿与账单竞争、预留冲突、无关房间并行、导出期间住宿变化、导出断连／限流、分组统计、批量导出、权限与筛选、启动迁移和异常报告。
 
-浏览器交互检查使用真实 Vue 页面与模拟 API，验证筛选、选项分页、跨页多选、默认值回查、表单载荷和过期响应处理：
+浏览器交互检查使用真实 Vue 页面与模拟 API，覆盖登录恢复、角色导航、筛选、选项分页、跨页多选、默认值回查、表单载荷和过期响应处理。`npm test` 只运行单元测试。运行浏览器检查时，先在项目根目录启动前端。
 
 ```powershell
 npm run dev --prefix frontend -- --port 5176 --strictPort
+```
+
+另开终端，在项目根目录执行两份脚本。
+
+```powershell
+node frontend/tests/auth-recovery.cjs
 node frontend/tests/optimization-ui.cjs
 ```
 

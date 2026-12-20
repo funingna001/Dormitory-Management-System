@@ -1,58 +1,135 @@
-# 宿舍管理系统
+<h1 align="center">🏫 高校宿舍管理系统</h1>
+<p align="center"><strong>Dormitory Management System</strong></p>
 
-一个用于练习的宿舍管理系统，包含学生档案、床位安排、住宿审批和报修等功能。
+<p align="center">
+  <img alt="Java 17" src="https://img.shields.io/badge/Java-17-E76F00?logo=openjdk&amp;logoColor=white">
+  <img alt="Spring Boot 4" src="https://img.shields.io/badge/Spring%20Boot-4-539B36?logo=springboot&amp;logoColor=white">
+  <img alt="Spring Security" src="https://img.shields.io/badge/Spring%20Security-438A32?logo=springsecurity&amp;logoColor=white">
+  <img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-26855D?logo=vuedotjs&amp;logoColor=white">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?logo=vite&amp;logoColor=white">
+  <img alt="MySQL 8" src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&amp;logoColor=white">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-175477?logo=sqlite&amp;logoColor=white">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-3264A8"></a>
+</p>
 
-Vue 3 + Vite 前端，Spring Boot 4 + Spring Security 后端，Java 17，支持 MySQL / SQLite。
+<p align="center">从分配床位到退宿交接，管理员、楼栋宿管、辅导员、学生和维修人员在同一系统中协作。</p>
 
-## 页面展示
+<p align="center">
+  <a href="docs/SHOWCASE.md">页面截图</a> ·
+  <a href="#design">设计图</a> ·
+  <a href="#code">核心代码</a> ·
+  <a href="#start">快速启动</a> ·
+  <a href="#docs">文档</a>
+</p>
 
-[页面截图](docs/SHOWCASE.md)包括管理功能、学生与宿管等角色界面，以及同一张工单从学生报修、管理员派单、维修处理到学生验收的完整流程，均使用独立的虚构演示数据。
+[![管理员功能首页，点击查看各角色的系统截图](docs/images/screenshots/core/02-admin-home.png)](docs/SHOWCASE.md)
 
-![管理员功能首页](docs/images/02-admin-home.png)
+## ✨ 核心特性
 
-## 功能
+- **权限管理**　宿管按楼栋管理住宿，辅导员审核所带学生的申请，维修人员只看派给自己的工单。
+- **住宿管理**　入住和调宿获批后预留床位 3 天，实际办理时再更新床位、宿舍人数和住宿记录。
+- **校园服务**　支持报修派单与验收、通知公告、访客登记、留宿申请和卫生检查。
+- **费用与物品**　按学生出账或按宿舍分摊，管理员核实后登记缴费与退款。退宿时可检查欠费和未归还物品。
+- **批量处理**　支持 Excel 导入预览与导出。批量分配床位时，任一记录冲突则整批回滚。
+- **统计助手**　后端统计入住率、楼栋分布和报修情况。DeepSeek 仅识别查询意图，未配置时仍可本地查询。
 
-系统分为管理员、宿管、辅导员、学生和维修人员五种角色，主要功能有：
+截图使用虚构数据。系统未接入第三方支付、短信或门禁。
 
-- 学生与住宿：档案管理、楼栋宿舍、床位分配、入住和调退宿审批、住宿历史。
-- 校园服务：报修派单与验收、通知公告、访客登记、留宿申请、卫生与安全检查。
-- 费用与物品：住宿及水电费用台账、缴费和退款登记、家具钥匙领用与归还。
-- 管理工具：账号和楼栋权限、业务操作记录、Excel 导入导出、住宿数据统计。
+[全部页面截图](docs/SHOWCASE.md) · [一张工单的完整报修流程](docs/SHOWCASE.md#同一张工单的完整报修流程) · [业务规则](docs/BUSINESS-FEATURES.md)
 
-管理员首页按业务分类提供入口，也可以搜索“派单”“调宿”等关键词。具体流程见 [业务说明](docs/BUSINESS-FEATURES.md)。费用为人工登记台账，未接入第三方支付、短信或门禁。
+<a name="design"></a>
 
-概览页还带有统计助手，可以查询入住率、楼栋入住情况和报修汇总。配置 DeepSeek 后支持自然语言识别，不配置也能使用本地统计。
+## 🏗️ 系统设计
 
-## 环境
+[![总体架构图：Vue 3 前端、Spring Boot 后端、数据库与本地图片存储](docs/images/diagrams/architecture.png)](docs/images/diagrams/architecture.png)
 
-JDK 17、Maven 3.9+、Node.js 22.12+。默认 MySQL 8，SQLite 模式无需安装数据库。
+<details>
+<summary>系统登录与权限分流流程图</summary>
 
-没有安装 Maven 时，可用仓库里的 `./mvnw`（Windows 为 `.\mvnw.cmd`）替代下文的 `mvn`。首次运行会下载 Maven 3.9.9。
+[![会话检查、验证码登录、初始密码修改与五种角色分流](docs/images/diagrams/login-flow.png)](docs/images/diagrams/login-flow.png)
 
-## 快速体验（独立 SQLite 演示库）
+</details>
 
-想先看看页面，可以按 [演示数据说明](docs/DEMO.md)创建 `demo.db`，也可以直接启动空库。在项目根目录打开 PowerShell：
+<details>
+<summary>住宿申请与办理流程图</summary>
+
+[![学生提交申请，审核通过后由管理员或负责宿管办理入住、调宿或退宿](docs/images/diagrams/housing-flow.png)](docs/images/diagrams/housing-flow.png)
+
+管理员、负责宿管或辅导员审核申请。预留到期后需重新申请，原床位变更后需先撤销原申请。欠费或物品交接问题解决后可重试。
+
+</details>
+
+<details>
+<summary>报修工单处理泳道图</summary>
+
+[![学生报修、管理人员派单、维修人员处理、报修人或本宿舍当前宿舍长验收](docs/images/diagrams/repair-flow.png)](docs/images/diagrams/repair-flow.png)
+
+</details>
+
+<details>
+<summary>核心数据库 E-R 图</summary>
+
+[![学生、床位、住宿申请、住宿记录、报修和账单等 11 个核心实体的关系](docs/images/diagrams/er-diagram.png)](docs/images/diagrams/er-diagram.png)
+
+图中标注的是最大关联数量。学生同一时间最多占用一个床位，可以有多条住宿记录。入住和调宿获批时须指定目标床位，退宿无需指定。[查看完整建表脚本](src/main/resources/db/)
+
+</details>
+
+<a name="code"></a>
+
+## 💻 核心代码导航
+
+| 模块与实现要点 | 源码入口 |
+| --- | --- |
+| **身份认证** · 验证码登录与会话管理 | [AuthController](src/main/java/com/example/dormitory/controller/AuthController.java) |
+| **接口安全** · 设置接口权限和 CSRF 防护 | [SecurityConfig](src/main/java/com/example/dormitory/config/SecurityConfig.java) |
+| **数据权限** · 限定可访问的楼栋和学生 | [BusinessAccess](src/main/java/com/example/dormitory/business/BusinessAccess.java) |
+| **住宿审批** · 审批时预留，办理时入住 | [HousingBusinessService](src/main/java/com/example/dormitory/business/HousingBusinessService.java) |
+| **床位变更** · 同一事务内换床并更新住宿记录 | [HousingLedger](src/main/java/com/example/dormitory/business/HousingLedger.java) |
+| **并发控制** · 按固定顺序锁定学生及相关房间 | [DomainLocks](src/main/java/com/example/dormitory/business/DomainLocks.java) |
+| **报修工单** · 验收未通过时退回原负责人重修 | [WorkOrderService](src/main/java/com/example/dormitory/business/WorkOrderService.java) |
+| **批量处理** · 校验导入数据，防止重复确认 | [BatchBusinessService](src/main/java/com/example/dormitory/business/BatchBusinessService.java) |
+| **费用与物品** · 校验退款上限和物品归属 | [FinanceAssetService](src/main/java/com/example/dormitory/business/FinanceAssetService.java) |
+| **AI 统计** · 固定 SQL 查询与本地回退 | [AiServiceImpl](src/main/java/com/example/dormitory/service/impl/AiServiceImpl.java) |
+| **前端权限** · 菜单和页面共用角色白名单 | [permissions.js](frontend/src/permissions.js) |
+
+[前端源码](frontend/src/) · [后端源码](src/main/java/com/example/dormitory/) · [数据库脚本](src/main/resources/db/) · [自动化测试](src/test/java/com/example/dormitory/)
+
+<a name="start"></a>
+
+## 🚀 快速启动
+
+需要 JDK 17、Node.js 22.12+ 和 Maven 3.9+。未安装 Maven 时可用 `bash ./mvnw`（Windows 用 `.\mvnw.cmd`），首次运行会下载 Maven。
+
+### 快速体验（独立 SQLite 演示库）
+
+无需安装 MySQL。在项目根目录打开 PowerShell。首次启动前可用 Python 3 执行 `python scripts/create-demo.py` 生成[演示数据](docs/DEMO.md)，也可直接启动空库。
+
+**1. 启动后端**（默认端口 `8030`）。初始密码至少 12 个字符，至多 72 个 UTF-8 字节。
 
 ```powershell
-$env:ADMIN_INITIAL_PASSWORD = '请替换为至少12字符的独立强密码'
+$password = Read-Host '管理员初始密码' -AsSecureString
+$env:ADMIN_INITIAL_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
 $env:SQLITE_DB_URL = 'jdbc:sqlite:./demo.db?busy_timeout=10000&foreign_keys=on'
 powershell -ExecutionPolicy Bypass -File scripts/start-backend.ps1 -Database sqlite
 ```
 
-另开终端：
+Linux / macOS 设置相同的环境变量后执行 `bash ./mvnw spring-boot:run -Dspring-boot.run.profiles=sqlite`。
 
-```powershell
+**2. 启动前端**。在项目根目录另开一个终端。
+
+```sh
 cd frontend
 npm ci --ignore-scripts
 npm run dev
 ```
 
-打开 http://127.0.0.1:5173，用 `admin`、上面设置的密码和验证码登录。后端端口为 8030。首次启动自动建表；已有管理员账号时不会覆盖密码。
-Linux/macOS 设置相同环境变量后执行 `mvn spring-boot:run -Dspring-boot.run.profiles=sqlite`。
+**3. 登录** [http://127.0.0.1:5173](http://127.0.0.1:5173)，输入 `admin`、初始密码和验证码。已有管理员账号时，启动脚本不会重置密码。
 
-## MySQL 部署
+<details>
+<summary>MySQL 8 部署（默认数据库）</summary>
 
-用数据库管理员账号创建库和应用账号，密码换成自己的：
+用数据库管理员账号建库并创建应用账号。执行前替换示例密码。
 
 ```sql
 CREATE DATABASE susheguanli CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -60,48 +137,56 @@ CREATE USER 'dormitory_app'@'127.0.0.1' IDENTIFIED BY 'replace-with-a-unique-pas
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX ON susheguanli.* TO 'dormitory_app'@'127.0.0.1';
 ```
 
-在根目录执行 `Copy-Item .env.example .env`，填写数据库凭据和 `ADMIN_INITIAL_PASSWORD`（至少12字符、至多72个 UTF-8 字节），然后执行：
+首次配置时在根目录执行 `Copy-Item .env.example .env`，填写 `DB_USERNAME`、`DB_PASSWORD` 和 `ADMIN_INITIAL_PASSWORD`。已有 `.env` 时直接编辑，勿提交密钥。默认连接 `127.0.0.1:3306/susheguanli`，可通过 `DB_URL` 修改。应用自动建表，无需导入根目录的 `schema.sql`。
+
+在项目根目录打开两个 PowerShell 终端，各执行一条命令。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/start-backend.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start-frontend.ps1
 ```
 
-默认地址为 `127.0.0.1:3306/susheguanli`，可通过 `DB_URL` 修改。应用自动建表，无需手动导入根目录 `schema.sql`。
+</details>
 
-## DeepSeek 查询
+<details>
+<summary>DeepSeek 配置（可选）</summary>
 
-在 `.env` 设置 `DEEPSEEK_API_KEY` 并重启后端，然后进入“数据概览 → 管理员统计助手”。默认模型为 `deepseek-flash`，可通过 `DEEPSEEK_MODEL` 修改。
+在根目录 `.env` 中设置 `DEEPSEEK_API_KEY`，重启后端后进入「数据概览 → 管理员统计助手」。默认模型为 `deepseek-flash`，可用 `DEEPSEEK_MODEL` 修改。未配置密钥时仍可使用本地统计。[配置与统计口径](docs/AI-ASSISTANT.md)
 
-模型只识别问题对应的查询类型，统计由后端固定 SQL 完成。未配置密钥或调用失败时返回本地统计。配置和统计口径见 [统计助手](docs/AI-ASSISTANT.md)。
+</details>
 
-## 构建与验证
+<a name="构建与验证"></a>
 
-```powershell
-mvn test package
+<details>
+<summary>构建、测试与生产部署</summary>
+
+```sh
+mvn verify
 cd frontend
 npm ci --ignore-scripts
+npm test
 npm run build
 ```
 
-后端测试使用独立临时数据库，AI 测试使用本机模拟服务，无需真实 API Key。GitHub Actions 自动运行后端验证与前端构建。
-生产环境运行 `java -jar target/dormitory-1.0.0.jar`，前端部署 `frontend/dist/`。参考 [Nginx 配置](deploy/nginx.conf) 统一域名；HTTPS 部署设置 `COOKIE_SECURE=true`。
+后端测试使用独立临时数据库，AI 测试使用本机模拟服务，无需 API Key。[GitHub Actions](.github/workflows/ci.yml) 自动执行后端验证、前端测试与构建。
 
-## 目录与文档
+重点用例见[住宿办理与预留到期](src/test/java/com/example/dormitory/BusinessIntegrationTest.java)、[并发分配](src/test/java/com/example/dormitory/OptimizationIntegrationTest.java)、[角色权限](src/test/java/com/example/dormitory/RoleBoundaryIntegrationTest.java)、[报修验收](src/test/java/com/example/dormitory/RepairWorkflowIntegrationTest.java)和[统计回退](src/test/java/com/example/dormitory/AiQueryIntegrationTest.java)。
 
-| 路径 | 内容 |
+生产环境在根目录运行 `java -jar target/dormitory-1.0.0.jar`，部署前端 `frontend/dist/`。参考 [Nginx 配置](deploy/nginx.conf) 统一域名，使用 HTTPS 时设置 `COOKIE_SECURE=true`。
+
+</details>
+
+<a name="docs"></a>
+
+## 📚 项目文档
+
+| 主题 | 文档 |
 | --- | --- |
-| `frontend/` | Vue 前端 |
-| `src/main/java/` | 认证、业务与 REST API |
-| `src/main/resources/db/` | MySQL / SQLite 建表脚本 |
-| `src/test/` | 认证、权限、业务、并发与 AI 测试 |
-| `docs/SHOWCASE.md` | 页面展示与功能截图 |
-| `docs/images/` | 页面展示引用的截图 |
-| `docs/API.md` | 接口与角色权限 |
-| `docs/BUSINESS-FEATURES.md` | 业务说明 |
-| `docs/REPAIR-WORKFLOW.md` | 报修、派单、维修与验收流程 |
-| `docs/BACKUP-RESTORE.md` | 备份恢复 |
+| 系统体验 | [页面截图](docs/SHOWCASE.md) · [演示数据](docs/DEMO.md) · [报修流程](docs/REPAIR-WORKFLOW.md) |
+| 业务与接口 | [业务说明](docs/BUSINESS-FEATURES.md) · [接口文档](docs/API.md) · [业务 API](docs/BUSINESS-API.md) |
+| 权限与安全 | [角色权限](docs/ROLE-PERMISSIONS.md) · [认证与会话](docs/AUTH-HARDENING.md) · [数据保护](docs/SECURITY.md) |
+| 数据与运维 | [统计助手](docs/AI-ASSISTANT.md) · [导出与事务](docs/OPTIMIZATIONS.md) · [备份与恢复](docs/BACKUP-RESTORE.md) |
 
-发布前参考 [发布说明](docs/RELEASING.md)。参与开发见 [CONTRIBUTING](CONTRIBUTING.md)，安全问题反馈见 [SECURITY](SECURITY.md)。
+## 📄 开源协议
 
-许可证：[MIT](LICENSE)。
+[MIT License](LICENSE) · [参与贡献](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [发布说明](docs/RELEASING.md)
